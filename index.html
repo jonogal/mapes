@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa con buscador integrado</title>
+  <style>
+    /* Estilos del mapa y el input */
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* Campo de búsqueda integrado en el mapa */
+    .search-box {
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      width: 300px;
+      height: 40px;
+      margin-top: 10px;
+      padding: 0 12px;
+      border-radius: 4px;
+      font-size: 16px;
+      outline: none;
+      text-overflow: ellipsis;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: white;
+      z-index: 5;
+    }
+
+    /* Opcional: sombra para resaltar */
+    .search-box:focus {
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <input id="pac-input" class="search-box" type="text" placeholder="Buscar dirección o lugar..." />
+  <div id="map"></div>
+
+  <script>
+    let map, searchBox, markers = [];
+
+    function initMap() {
+      // Inicializa el mapa
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 39.49085745468443, lng: 2.8917900688566047 }, // Llucmajor
+        zoom: 14,
+        mapTypeId: "roadmap",
+      });
+
+      // Referencia al input
+      const input = document.getElementById("pac-input");
+
+      // Agrega el input como control del mapa
+      map.controls[google.maps.ControlPosition.TOP_CENTER].push(input);
+
+      // Crea el SearchBox vinculado al input
+      searchBox = new google.maps.places.SearchBox(input);
+
+      // Bias hacia el viewport actual del mapa
+      map.addListener("bounds_changed", () => {
+        searchBox.setBounds(map.getBounds());
+      });
+
+      // Escucha selección de lugar
+      searchBox.addListener("places_changed", () => {
+        const places = searchBox.getPlaces();
+        if (!places || places.length === 0) return;
+
+        // Limpia marcadores anteriores
+        markers.forEach(marker => marker.setMap(null));
+        markers = [];
+
+        const bounds = new google.maps.LatLngBounds();
+
+        places.forEach(place => {
+          if (!place.geometry || !place.geometry.location) return;
+
+          // Añade marcador
+          const marker = new google.maps.Marker({
+            map,
+            title: place.name,
+            position: place.geometry.location,
+          });
+          markers.push(marker);
+
+          // Ajusta límites del mapa
+          if (place.geometry.viewport) {
+            bounds.union(place.geometry.viewport);
+          } else {
+            bounds.extend(place.geometry.location);
+          }
+        });
+
+        map.fitBounds(bounds);
+      });
+    }
+  </script>
+
+  <script async
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB54rMBbSdZoY2fJTL6d5tYbY15HbumF9s&libraries=places&callback=initMap">
+  </script>
+</body>
+</html>
